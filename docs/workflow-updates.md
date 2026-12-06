@@ -20,3 +20,12 @@ Use `--source project` or `--source user` to select an installed copy hidden by 
 Validation checks verify syntax, routing and referenced phase templates; they do not prove that new prompts preserve all custom business requirements. Review conflicts before naming their paths.
 
 To upgrade just validation policy while retaining unrelated custom authoring prompts, use `--files workflow.yaml templates/tech_spec_validate.md templates/implementation_plan_validate.md`. Conflict acceptance applies only to selected files. Unselected baseline entries and runtime files are preserved; their drift remains visible in later full previews.
+
+To refresh the independent-review instructions without changing unrelated templates or gate policy, preview and apply only the shared rules:
+
+```sh
+playspec workflow update mono-spec --files templates/rules/evaluation.md templates/rules/global_rules.md
+playspec workflow update mono-spec --files templates/rules/evaluation.md templates/rules/global_rules.md --apply
+```
+
+Select `--source user` when updating a user installation. Inspect active tasks and the preview first; accept a customized rules path only after reviewing its diff. CLI/MCP core prompts carry the independent-review boundary even before an installed template is refreshed. Rebuild `dist` after source changes and reconnect existing MCP clients; an already running server retains its loaded code. The engine cannot authenticate reviewer identities or create the separate session for the caller.

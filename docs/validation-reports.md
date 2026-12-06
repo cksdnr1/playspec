@@ -15,6 +15,12 @@ gate:
     needs_revision: patch
 ```
 
+All validation, verification, final review and PR review must use a reviewer session separate from the sessions that authored or edited the evaluated artifacts. Self-review can help the author but never satisfies validation. Role-play, a changed caller-supplied session label or a claimed memory reset in the author session is insufficient. If no separate reviewer is available, keep validation pending and report the blocker without advancing the phase.
+
+Give the reviewer requirements, the exact target revision and raw artifact SHA-256 hashes, relevant repository evidence and the declared rubric. Keep author reasoning and earlier scores out of the approval evidence. The reviewer keeps evaluated artifacts read-only and returns severity-ordered findings, evidence, blockers, verdict and verification limits. Record the reviewer session reference and reviewed revision/hashes in the report's existing `summary`/`dimensions[].evidence` or a linked review findings document; do not add unsupported required fields or invent identities. The author fixes findings, and the changed bytes require independent re-review before completion. A trusted orchestrator may transcribe the actual reviewer verdict/report, preserving its evidence and hashes, but must not generate a substitute score.
+
+CLI and MCP core prompts include this boundary for custom and older installed workflows too. MCP `execution.validation.rules` repeats it for gated phases. This is an execution instruction: the engine cannot create a reviewer, authenticate session references or prove independence. `--with-review` only saves a review prompt/record and never launches an independent review. Existing report schema, phase results, thresholds and compatibility remain unchanged; the engine still enforces their structural and artifact-freshness contracts.
+
 Write YAML or JSON at the configured path before calling CLI or MCP completion. Report the real current task/phase and exact workspace-relative evaluated artifact paths. Hash raw file bytes with SHA-256; any subsequent artifact change requires revalidation. Both approval and revision results require a report. A conservative revision verdict is allowed at any score.
 
 ```yaml

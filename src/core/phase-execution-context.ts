@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { resolveContainedPath } from '#utils/contained-path.js';
 import { FeedbackCauseCategorySchema, FeedbackConfidenceSchema } from '#evolution/schemas.js';
 import { renderArtifactPath } from './validation-gate.js';
+import { INDEPENDENT_REVIEW_RULES } from './independent-review-policy.js';
 import type { CompletionEvent, HarnessRecord, PhaseDefinition, TaskRecord, WorkflowDefinition } from './types.js';
 
 export interface PhaseExecutionContext {
@@ -80,6 +81,7 @@ export async function buildPhaseExecutionContext(input: {
       threshold: gate.threshold, approvalResult: gate.approvalResult ?? 'approved', rubric: gate.rubric ?? null,
       artifacts, reportSchema: reportSchema(task.id, phaseId, allowedResults, gate.rubric, artifacts.map(a => a.path), causeRequired, definition.feedback?.causeClassification.allowed),
       rules: [
+        ...INDEPENDENT_REVIEW_RULES,
         'Write YAML or JSON at reportPath relative to workspaceRoot using your file-editing tools.',
         'Author the report after reviewing current artifact bytes. Never copy example scores or invent evidence.',
         'Dimensions must total 100 maximum points, earned points must sum to score, and every deduction must be explained.',

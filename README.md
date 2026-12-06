@@ -342,6 +342,8 @@ MCP calls that operate on a task require either `taskId` or `sessionId`. If both
 
 Mutation-heavy MCP tools require explicit confirmation fields: `playspec_execute_git_rollback` requires `confirm: true`, and `playspec_apply_evolution_proposal` requires `approved: true`. Archive and migration operations remain CLI-only.
 
+Every validation, verification, final review and PR review requires a separate reviewer session from the author/editor. Self-review cannot satisfy it. Record the actual reviewer session and reviewed revision/artifact hashes; fixes require independent re-review. If no separate reviewer is available, leave validation pending. This policy is included in CLI/MCP prompts even for custom workflows; the engine cannot authenticate reviewer identity or prove independence. See [validation reports](docs/validation-reports.md).
+
 MCP phase rendering returns `execution`: the effective phase ID, allowed result values, validation report path/schema/artifact hashes, and a ready-to-use `completion` call. Perform the phase, copy `execution.completion.arguments`, and add a reviewer-selected `result` only when `execution.resultRequired` is true. The server supplies `expectedPhaseId`, `requestId` and `expectedRevision`; keep the same arguments/result on retries. Blocked or noncurrent phases offer no completion call.
 
 Typical MCP flow:

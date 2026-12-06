@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { stringify } from 'yaml';
@@ -23,6 +23,33 @@ async function render(id: string, phaseId: string) {
 }
 
 describe('bundled workflow prompt roles and contracts', () => {
+  it('refreshes review rules while preserving customized authoring templates and active task state', async () => {
+    const workspace = await createTempWorkspace();
+    try {
+      const workflow = await loader.resolveFromDirectory(path.join(builtin, 'mono-spec'));
+      const root = path.join(workspace.dir, '.playspec/workflows/mono-spec');
+      await cp(workflow.rootDir, root, { recursive: true });
+      const rules = ['templates/rules/evaluation.md', 'templates/rules/global_rules.md'];
+      for (const file of rules) await writeFile(path.join(root, file), '# Previous review rules\n');
+      await writeWorkflowBaseline(root, await workflowFiles(root));
+      const customized = path.join(root, 'templates/tech_spec_draft.md');
+      await writeFile(customized, '# Keep the project authoring contract\n');
+      const store = new YamlTaskStore(workspace.dir);
+      await store.createTask({ id: 'existing', title: 'Existing', workflow: 'mono-spec', variables: { FEATURE_SLUG: 'existing' } });
+      await store.updateTask('existing', { currentPhase: 'tech_spec_validate' });
+      const updater = new WorkflowUpdater(workspace.dir);
+      const preview = await updater.update('mono-spec', { source: 'project', files: rules });
+      expect(preview.conflicts).toEqual([]);
+      const result = await updater.update('mono-spec', { source: 'project', files: rules, apply: true });
+      expect(result.applied).toBe(true);
+      expect(result.backupPath).toBeTruthy();
+      expect(await readFile(customized, 'utf8')).toBe('# Keep the project authoring contract\n');
+      expect((await store.getTask('existing')).currentPhase).toBe('tech_spec_validate');
+      expect(await readFile(path.join(root, rules[0]), 'utf8')).toContain('separate reviewer session');
+      expect(await readFile(path.join(root, rules[1]), 'utf8')).toContain('Self-review cannot satisfy');
+    } finally { await workspace.cleanup(); }
+  });
+
   it('renders every bundled phase, keeps evaluation scoped and never leaks includes', async () => {
     let count = 0;
     for (const id of await readdir(builtin)) {
@@ -35,7 +62,13 @@ describe('bundled workflow prompt roles and contracts', () => {
         expect(prompt).toContain('execution.completion');
         expect(prompt).not.toContain('Start with a readiness score');
         expect(prompt).not.toContain('This step does not edit files directly.');
-        if (isReview) expect(prompt).toContain('do not claim independent evaluation');
+        expect(prompt).toContain('Every validation, verification, final review and PR review requires a separate reviewer session');
+        if (isReview) {
+          expect(prompt).toContain('Self-review is supplemental and never satisfies');
+          expect(prompt).toContain('leave validation pending');
+          expect(prompt).toContain('changed artifacts require another independent review');
+          expect(prompt).not.toContain('Disclose when the same agent authored and reviewed it');
+        }
       }
     }
     expect(count).toBe(33);
