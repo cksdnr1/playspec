@@ -77,6 +77,9 @@ it('exposes report schema/hashes and recovers a missing report without guessing 
     const execution = rendered.execution as PhaseExecutionContext;
     expect(execution.allowedResults).toEqual(['approved', 'needs_revision']); expect(execution.resultRequired).toBe(true);
     const validation = execution.validation!;
+    expect(validation.rules.join('\n')).toContain('requires a separate reviewer session');
+    expect(validation.rules.join('\n')).toContain('Self-review is supplemental and never satisfies');
+    expect(validation.rules.join('\n')).toContain('leave validation pending');
     expect(validation.artifacts).toEqual([{ path: artifactPath, status: 'present', sha256: createHash('sha256').update(await readFile(path.join(w.dir, artifactPath))).digest('hex') }]);
     const completion = execution.completion!; const args = { ...completion.arguments, result: 'approved' };
     const missing = await h[completion.tool](args);

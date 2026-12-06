@@ -1,4 +1,5 @@
 import { buildPhaseExecutionContext, phaseExecutionRevision } from './phase-execution-context.js';
+import { INDEPENDENT_REVIEW_POLICY } from './independent-review-policy.js';
 import type { PhaseExecutionContext } from './phase-execution-context.js';
 import { CompletionRequestConflictError, MissingRequiredVariablesError, PhaseRevisionError } from './errors.js';
 import { renderCompletionFeedback } from './completion-feedback-capture.js';
@@ -824,7 +825,7 @@ export class PlaySpecCore {
       renderedTemplateVariables
     );
     const basePrompt = this.appendLinkedTaskContext(
-      await this.templateRenderer.render(definition.template, variables, workflow.templateDir),
+      `${(await this.templateRenderer.render(definition.template, variables, workflow.templateDir)).trimEnd()}\n\n${INDEPENDENT_REVIEW_POLICY}\n`,
       task
     );
     const prompt = await this.appendContextModeSection(basePrompt, task, contextMode);
